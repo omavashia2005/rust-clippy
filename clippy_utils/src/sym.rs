@@ -1,7 +1,5 @@
 #![expect(non_upper_case_globals)]
 
-use rustc_span::symbol::PREDEFINED_SYMBOLS_COUNT;
-
 #[doc(no_inline)]
 pub use rustc_span::sym::*;
 
@@ -23,9 +21,26 @@ macro_rules! generate {
             )*
         ];
 
+        mod clippy_symbols {
+            use rustc_span::{Symbol, symbol::PREDEFINED_SYMBOLS_COUNT};
+            $(
+                pub const $name: Symbol = Symbol::new(PREDEFINED_SYMBOLS_COUNT + ${index()});
+            )*
+        }
+
         $(
-            pub const $name: rustc_span::Symbol = rustc_span::Symbol::new(PREDEFINED_SYMBOLS_COUNT + ${index()});
+            pub use clippy_symbols::$name;
         )*
+
+        #[allow(unused_imports)]
+        // Check that we don't have duplicate symbols with rustc.
+        // It's still checked by rustc's driver (at runtime) regardless,
+        // but it's nicer to fail at compile time instead.
+        const _: () = {
+            use rustc_span::sym::*; // First, glob import all of rustc's symbols
+            use clippy_symbols::*; // Then, glob import all of clippy's symbols
+            use { $($name),* }; // If a symbol is in both, an ambiguity error is raised
+        };
     };
 }
 
@@ -143,7 +158,6 @@ generate! {
     as_mut_ptr,
     as_mut_slice,
     as_path,
-    as_ptr,
     as_slice,
     as_str,
     assert_failed,
@@ -167,7 +181,6 @@ generate! {
     cast,
     cast_const,
     cast_mut,
-    ceil,
     ceil_char_boundary,
     chain,
     char_is_ascii,
@@ -280,7 +293,6 @@ generate! {
     first,
     flat_map,
     flatten,
-    floor,
     floor_char_boundary,
     fold,
     for_each,
@@ -359,8 +371,6 @@ generate! {
     i8_legacy_fn_min_value,
     i8_legacy_mod,
     ilog,
-    include_bytes_macro,
-    include_str_macro,
     insert,
     insert_str,
     inspect,
@@ -426,7 +436,7 @@ generate! {
     max_by,
     max_by_key,
     max_value,
-    maximum,
+    may_panic,
     mem_align_of,
     mem_replace,
     mem_size_of,
@@ -435,7 +445,6 @@ generate! {
     min_by,
     min_by_key,
     min_value,
-    minimum,
     mode,
     module_name_repetitions,
     msrv,
@@ -484,8 +493,6 @@ generate! {
     pop_if,
     position,
     pow,
-    powf,
-    powi,
     print,
     println,
     process_abort,
@@ -525,7 +532,6 @@ generate! {
     rfind,
     rmatch_indices,
     rmatches,
-    round,
     rposition,
     rsplit,
     rsplit_once,
@@ -573,7 +579,6 @@ generate! {
     split_whitespace,
     splitn,
     splitn_mut,
-    sqrt,
     starts_with,
     std_detect,
     step_by,
@@ -651,7 +656,6 @@ generate! {
     visit_str,
     visit_string,
     wake,
-    warnings,
     wildcard_imports,
     with_capacity,
     wrapping_neg,
